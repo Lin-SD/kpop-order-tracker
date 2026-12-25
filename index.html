@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>週邊/演唱會門票購買紀錄</title>
+  <style>
+    :root {
+      --bg: #f3f7fc;
+      --surface: #ffffff;
+      --surface-soft: #eef4fb;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #dbeafe;
+      --divider: #e2e8f0;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+      color: #fff;
+      padding: 18px 20px;
+      border-radius: var(--radius);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.16);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button, select, input {
+      font-family: inherit;
+      font-size: 0.92rem;
+    }
+
+    .btn {
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 8px 13px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: 0.15s ease;
+    }
+
+    .btn-primary { background: #fff; color: var(--primary); }
+    .btn-primary:hover { background: var(--surface-soft); }
+    .btn-ghost { background: rgba(255,255,255,0.16); color: #fff; border-color: rgba(255,255,255,0.35); }
+    .btn-ghost:hover { background: rgba(255,255,255,0.26); }
+    .btn-edit { background: var(--surface-soft); color: var(--primary); border-color: var(--border); }
+    .btn-save { background: var(--primary); color: #fff; }
+    .btn-save:hover { background: var(--primary-hover); }
+    .btn-danger { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+    .btn-sm { padding: 5px 10px; font-size: 0.84rem; border-radius: 8px; }
+
+    .toolbar {
+      margin-top: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      background: var(--surface-soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .sync-status {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      min-height: 24px;
+    }
+
+    .sync-badge {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .sync-badge.ok { background: #dcfce7; color: #166534; }
+    .sync-badge.busy { background: #dbeafe; color: #1e40af; }
+    .sync-badge.warn { background: #ffedd5; color: #9a3412; }
+
+    .member-panel {
+      margin-top: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: none;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .member-panel.open { display: flex; }
+
+    .member-tag {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .list {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .order-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+    }
+
+    .order-card.editing {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .card-top {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--surface-soft);
+    }
+
+    .meta-left {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .cat-badge {
+      background: #dbeafe;
+      color: #1e40af;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .channel-text {
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .grid-body {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 960px) {
+      .grid-body {
+        grid-template-columns: 112px 2.25fr 124px 1.15fr 122px 120px;
+        gap: 0;
+        align-items: start;
+      }
+
+      .col {
+        padding: 0 12px;
+        min-width: 0;
+      }
+
+      .col:first-child { padding-left: 0; }
+      .col:last-child { padding-right: 0; }
+      .col + .col { border-left: 1px solid var(--divider); }
+    }
+
+    .field-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .sub-box {
+      background: #f8fbff;
+      border: 1px solid #e6eef8;
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .mini-headers {
+      display: grid;
+      grid-template-columns: 1.55fr 92px 96px auto;
+      gap: 6px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      padding-right: 34px;
+    }
+
+    .item-row {
+      display: grid;
+      grid-template-columns: 1.55fr 92px 96px auto;
+      gap: 6px;
+      margin-bottom: 6px;
+      align-items: center;
+    }
+
+    @media (max-width: 600px) {
+      .mini-headers {
+        display: none;
+      }
+
+      .item-row {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+        grid-template-areas:
+          "name name del"
+          "price buyer del";
+        gap: 6px;
+        margin-bottom: 10px;
+        align-items: center;
+        padding: 8px;
+        background: #f8fbff;
+        border: 1px solid #e6eef8;
+        border-radius: 10px;
+      }
+
+      .item-row > .item-name-input {
+        grid-area: name;
+      }
+
+      .item-row > .money-wrap {
+        grid-area: price;
+      }
+
+      .item-row > select {
+        grid-area: buyer;
+      }
+
+      .item-row > button {
+        grid-area: del;
+        align-self: center;
+        height: 100%;
+        min-height: 36px;
+      }
+    }
+
+    .money-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .money-prefix {
+      position: absolute;
+      left: 8px;
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-weight: 700;
+      pointer-events: none;
+    }
+
+    .money-wrap input {
+      padding-left: 20px;
+      padding-right: 7px;
+      text-align: right;
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
+    .money-wrap input::-webkit-outer-spin-button,
+    .money-wrap input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    input, select {
+      width: 100%;
+      min-width: 0;
+      padding: 7px 9px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .pay-paid { background: #dcfce7; color: #166534; }
+    .pay-unpaid { background: #fee2e2; color: #991b1b; }
+
+    .split-done { background: #dcfce7; color: #166534; }
+    .split-pending { background: #ffedd5; color: #9a3412; }
+    .split-none { background: #e2e8f0; color: #475569; }
+
+    .ship-done { background: #dbeafe; color: #1e40af; }
+    .ship-pending { background: #f1f5f9; color: #475569; }
+
+    .split-line {
+      font-size: 0.88rem;
+      padding: 4px 0;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+
+    .split-line:last-child {
+      border-bottom: none;
+    }
+
+    .shipping-note {
+      margin-top: 8px;
+      padding-left: 2px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 36px 16px;
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px dashed #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>週邊/演唱會門票購買紀錄</h1>
+        <div style="font-size:0.84rem;opacity:0.9;margin-top:2px;">
+          預設檢視防誤觸｜點「編輯」才可修改｜支援擴充成員與自動分攤
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-primary" type="button" onclick="addOrder()">＋ 新增紀錄</button>
+        <button class="btn btn-ghost" type="button" onclick="toggleMemberPanel()">成員設定</button>
+        <button class="btn btn-ghost" type="button" onclick="exportJSON()">匯出備份</button>
+        <button class="btn btn-ghost" type="button" onclick="triggerImportJSON()">匯入備份</button>
+        <input id="importFileInput" type="file" accept=".json,application/json" style="display:none;" onchange="importJSON(event)" />
+      </div>
+    </header>
+
+    <div class="member-panel" id="memberPanel">
+      <strong>成員清單：</strong>
+      <div id="memberTags" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+      <input id="newMemberInput" placeholder="新增成員名稱" style="max-width:190px;" />
+      <button class="btn btn-save btn-sm" type="button" onclick="addMember()">新增</button>
+    </div>
+
+    <div class="toolbar">
+      <div class="filters">
+        <button class="chip active" type="button" data-filter="all" onclick="setFilter('all', this)">全部</button>
+        <button class="chip" type="button" data-filter="unpaid" onclick="setFilter('unpaid', this)">未付款</button>
+        <button class="chip" type="button" data-filter="unsplit" onclick="setFilter('unsplit', this)">未分帳</button>
+        <button class="chip" type="button" data-filter="unshipped" onclick="setFilter('unshipped', this)">未到貨</button>
+      </div>
+      <div class="sync-status">
+        <span class="sync-badge" id="syncBadge" style="display:none;"></span>
+      </div>
+    </div>
+
+    <div class="list" id="orderList"></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDmjl3Pba4ojWS3ayTlHILeqerlVGckn0M",
+      authDomain: "kpop-order-tracker.firebaseapp.com",
+      projectId: "kpop-order-tracker",
+      storageBucket: "kpop-order-tracker.firebasestorage.app",
+      messagingSenderId: "610340585092",
+      appId: "1:610340585092:web:82eb7ccec4ceb451780cd1"
+    };
+
+    const CATEGORIES = ["演唱會門票", "週邊", "專輯"];
+    const SHARED_KEY = "__SHARED__";
+    const MAX_AMOUNT = 99999;
+    const MIN_ROOM_KEY_LENGTH = 20;
+
+    const params = new URLSearchParams(location.search);
+    const roomKey = (params.get("key") || "").trim();
+    const syncEnabled = roomKey.length >= MIN_ROOM_KEY_LENGTH;
+
+    const syncBadgeEl = document.getElementById("syncBadge");
+
+    function setSyncStatus(mode, text) {
+      if (!text) {
+        syncBadgeEl.style.display = "none";
+        syncBadgeEl.textContent = "";
+        return;
+      }
+      syncBadgeEl.style.display = "inline-flex";
+      syncBadgeEl.className = `sync-badge ${mode}`;
+      syncBadgeEl.textContent = text;
+    }
+
+    let state = defaultState();
+    let currentFilter = "all";
+    let memberPanelOpen = false;
+    let editingIds = new Set();
+    let isApplyingRemote = false;
+    let roomDocRef = null;
+    let saveTimer = null;
+
+    function defaultState() {
+      return {
+        updatedAt: 0,
+        members: ["我", "家人"],
+        orders: []
+      };
+    }
+
+    function normalizeState(rawData) {
+      if (!rawData || !Array.isArray(rawData.members) || !Array.isArray(rawData.orders)) {
+        return null;
+      }
+      const members = rawData.members.filter(m => typeof m === "string" && m.trim() && m !== SHARED_KEY);
+      return {
+        updatedAt: Number(rawData.updatedAt) || 0,
+        members: members.length ? members : ["我", "家人"],
+        orders: rawData.orders
+      };
+    }
+
+    async function pushToCloud(snapshot) {
+      if (!syncEnabled || !roomDocRef) return;
+      setSyncStatus("busy", "同步中");
+      try {
+        await setDoc(roomDocRef, {
+          updatedAt: snapshot.updatedAt,
+          members: snapshot.members,
+          orders: snapshot.orders
+        });
+        setSyncStatus("ok", "雲端已同步");
+      } catch (err) {
+        console.error("Firestore 寫入失敗：", err);
+        setSyncStatus("warn", "同步失敗");
+      }
+    }
+
+    function saveState() {
+      state.updatedAt = Date.now();
+      if (!syncEnabled || isApplyingRemote) return;
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        pushToCloud({
+          updatedAt: state.updatedAt,
+          members: state.members,
+          orders: state.orders
+        });
+      }, 250);
+    }
+
+    function clampAmount(v) {
+      if (v === "" || v === null || v === undefined) return null;
+      const n = Number(v);
+      if (!Number.isFinite(n) || n < 0) return null;
+      return Math.min(n, MAX_AMOUNT);
+    }
+
+    function toggleMemberPanel() {
+      memberPanelOpen = !memberPanelOpen;
+      document.getElementById("memberPanel").classList.toggle("open", memberPanelOpen);
+      renderMembers();
+    }
+
+    function renderMembers() {
+      const wrap = document.getElementById("memberTags");
+      wrap.innerHTML = state.members.map(m => {
+        const canRemove = state.members.length > 1;
+        return `<span class="member-tag">${escapeHtml(m)}${
+          canRemove ? `<button type="button" style="border:none;background:none;color:#b91c1c;cursor:pointer;padding:0;" onclick="removeMember('${escapeAttr(m)}')">×</button>` : ""
+        }</span>`;
+      }).join("");
+    }
+
+    function addMember() {
+      const input = document.getElementById("newMemberInput");
+      const name = input.value.trim();
+      if (!name || name === SHARED_KEY || state.members.includes(name)) return;
+      state.members.push(name);
+      input.value = "";
+      saveState();
+      renderAll();
+    }
+
+    function removeMember(name) {
+      if (state.members.length <= 1) return;
+      state.members = state.members.filter(m => m !== name);
+      const fallback = state.members[0];
+      state.orders.forEach(o => {
+        o.items.forEach(it => {
+          if (it.buyer === name) it.buyer = fallback;
+        });
+      });
+      saveState();
+      renderAll();
+    }
+
+    function calcSplit(order) {
+      const totals = Object.fromEntries(state.members.map(m => [m, 0]));
+      const count = state.members.length || 1;
+      for (const it of order.items) {
+        const price = Number(it.price) || 0;
+        if (it.buyer === SHARED_KEY) {
+          const share = price / count;
+          for (const m of state.members) totals[m] += share;
+        } else {
+          if (!(it.buyer in totals)) totals[it.buyer] = 0;
+          totals[it.buyer] += price;
+        }
+      }
+      return totals;
+    }
+
+    function addOrder() {
+      const today = new Date().toISOString().slice(0, 10).replaceAll("-", "/");
+      const newOrder = {
+        id: crypto.randomUUID(),
+        date: today,
+        category: "週邊",
+        channel: "",
+        shippingFee: null,
+        items: [{ name: "", price: null, buyer: state.members[0] || "我" }],
+        paid: false,
+        splitStatus: "未分帳",
+        shipStatus: "未到"
+      };
+      state.orders.unshift(newOrder);
+      editingIds.add(newOrder.id);
+      saveState();
+      renderAll();
+    }
+
+    function toggleEdit(id) {
+      if (editingIds.has(id)) {
+        editingIds.delete(id);
+      } else {
+        editingIds.add(id);
+      }
+      renderOrders();
+    }
+
+    function deleteOrder(id) {
+      if (!confirm("確定要移除這筆購買紀錄嗎？")) return;
+      state.orders = state.orders.filter(o => o.id !== id);
+      editingIds.delete(id);
+      saveState();
+      renderOrders();
+    }
+
+    function updateOrderField(id, key, value) {
+      const order = state.orders.find(o => o.id === id);
+      if (!order) return;
+      order[key] = key === "shippingFee" ? clampAmount(value) : value;
+      saveState();
+      renderOrders();
+    }
+
+    function addItemRow(id) {
+      const order = state.orders.find(o => o.id === id);
+      if (!order) return;
+      order.items.push({ name: "", price: null, buyer: state.members[0] || "我" });
+      saveState();
+      renderOrders();
+    }
+
+    function removeItemRow(id, idx) {
+      const order = state.orders.find(o => o.id === id);
+      if (!order || order.items.length <= 1) return;
+      order.items.splice(idx, 1);
+      saveState();
+      renderOrders();
+    }
+
+    function updateItemRow(id, idx, key, value) {
+      const order = state.orders.find(o => o.id === id);
+      if (!order || !order.items[idx]) return;
+      order.items[idx][key] = key === "price" ? clampAmount(value) : value;
+      saveState();
+      renderOrders();
+    }
+
+    function setFilter(filter, btn) {
+      currentFilter = filter;
+      document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+      btn.classList.add("active");
+      renderOrders();
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `orders-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function triggerImportJSON() {
+      document.getElementById("importFileInput").click();
+    }
+
+    async function importJSON(event) {
+      const file = event.target.files?.[0];
+      event.target.value = "";
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = normalizeState(JSON.parse(text));
+        if (!parsed) {
+          alert("備份檔格式不正確，無法載入。");
+          return;
+        }
+        if (!confirm("匯入備份會覆蓋目前畫面與雲端房間資料，確定要繼續嗎？")) return;
+        editingIds.clear();
+        state = {
+          ...parsed,
+          updatedAt: Date.now()
+        };
+        renderAll();
+        if (syncEnabled && roomDocRef) {
+          await pushToCloud({
+            updatedAt: state.updatedAt,
+            members: state.members,
+            orders: state.orders
+          });
+        }
+        alert("備份已載入。");
+      } catch {
+        alert("讀取備份檔失敗，請確認是否為有效的 JSON 檔案。");
+      }
+    }
+
+    function fmtMoney(n) {
+      return Number.isInteger(n) ? n.toLocaleString() : n.toFixed(1);
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function escapeAttr(s) {
+      return escapeHtml(s).replace(/`/g, "&#96;");
+    }
+
+    function renderOrders() {
+      const list = document.getElementById("orderList");
+      const filtered = state.orders.filter(o => {
+        if (currentFilter === "unpaid") return !o.paid;
+        if (currentFilter === "unsplit") return o.splitStatus === "未分帳";
+        if (currentFilter === "unshipped") return o.shipStatus !== "已領取";
+        return true;
+      });
+
+      if (!filtered.length) {
+        list.innerHTML = `<div class="empty">目前沒有符合條件的購買紀錄。</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(o => {
+        const isEditing = editingIds.has(o.id);
+        const splitEntries = Object.entries(calcSplit(o)).filter(([, amt]) => amt > 0);
+        const splitClass =
+          o.splitStatus === "已分帳" ? "split-done" :
+          o.splitStatus === "不須分帳" ? "split-none" : "split-pending";
+        const shippingVal = (o.shippingFee === null || o.shippingFee === undefined) ? "" : o.shippingFee;
+
+        return `
+          <div class="order-card ${isEditing ? "editing" : ""}">
+            <div class="card-top">
+              <div class="meta-left">
+                <span class="cat-badge">${escapeHtml(o.category)}</span>
+                ${
+                  isEditing
+                    ? `<input style="max-width:190px;" placeholder="購買渠道（選填）" value="${escapeAttr(o.channel)}" onchange="updateOrderField('${o.id}','channel',this.value)" />`
+                    : (o.channel ? `<span class="channel-text">渠道：${escapeHtml(o.channel)}</span>` : "")
+                }
+              </div>
+              <div style="display:flex;gap:6px;">
+                ${isEditing ? `<button class="btn btn-danger btn-sm" type="button" onclick="deleteOrder('${o.id}')">移除</button>` : ""}
+                <button class="btn ${isEditing ? "btn-save" : "btn-edit"} btn-sm" type="button" onclick="toggleEdit('${o.id}')">
+                  ${isEditing ? "完成" : "編輯"}
+                </button>
+              </div>
+            </div>
+
+            <div class="grid-body">
+              <div class="col">
+                <div class="field-label">日期</div>
+                ${
+                  isEditing
+                    ? `<input value="${escapeAttr(o.date)}" placeholder="YYYY/MM/DD" onchange="updateOrderField('${o.id}','date',this.value)" />`
+                    : `<div>${escapeHtml(o.date)}</div>`
+                }
+                ${
+                  isEditing
+                    ? `<div class="field-label" style="margin-top:8px;">類別</div>
+                       <select onchange="updateOrderField('${o.id}','category',this.value)">
+                         ${CATEGORIES.map(c => `<option ${o.category === c ? "selected" : ""}>${c}</option>`).join("")}
+                       </select>`
+                    : ""
+                }
+              </div>
+
+              <div class="col">
+                <div class="field-label">購買明細</div>
+                ${isEditing ? `
+                  <div class="mini-headers">
+                    <span>品項</span>
+                    <span>金額</span>
+                    <span>購買人</span>
+                    <span></span>
+                  </div>
+                ` : ""}
+                <div class="${isEditing ? "" : "sub-box"}">
+                  ${o.items.map((it, idx) => {
+                    const priceVal = (it.price === null || it.price === undefined) ? "" : it.price;
+                    return isEditing ? `
+                      <div class="item-row">
+                        <input class="item-name-input" placeholder="品項名稱" value="${escapeAttr(it.name)}" onchange="updateItemRow('${o.id}',${idx},'name',this.value)" />
+                        <div class="money-wrap" title="金額（最高 99999）">
+                          <span class="money-prefix">$</span>
+                          <input type="number" inputmode="numeric" min="0" max="99999" value="${escapeAttr(priceVal)}" onchange="updateItemRow('${o.id}',${idx},'price',this.value)" />
+                        </div>
+                        <select onchange="updateItemRow('${o.id}',${idx},'buyer',this.value)">
+                          <option value="${SHARED_KEY}" ${it.buyer === SHARED_KEY ? "selected" : ""}>都有</option>
+                          ${state.members.map(m => `<option value="${escapeAttr(m)}" ${it.buyer === m ? "selected" : ""}>${escapeHtml(m)}</option>`).join("")}
+                        </select>
+                        <button type="button" class="btn btn-danger btn-sm" onclick="removeItemRow('${o.id}',${idx})">×</button>
+                      </div>
+                    ` : `
+                      <div class="split-line">
+                        <span>${escapeHtml(it.name || "未命名品項")}（${it.buyer === SHARED_KEY ? "都有" : escapeHtml(it.buyer)}）</span>
+                        <strong>$${fmtMoney(Number(it.price) || 0)}</strong>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+                ${isEditing ? `<button type="button" class="btn btn-edit btn-sm" style="margin-top:6px;" onclick="addItemRow('${o.id}')">＋ 新增品項</button>` : ""}
+                ${
+                  isEditing
+                    ? `<div style="margin-top:8px;display:flex;align-items:center;gap:6px;">
+                         <span class="field-label" style="margin:0;white-space:nowrap;">運費／關稅</span>
+                         <div class="money-wrap" style="max-width:130px;flex:1;" title="運費／關稅金額（最高 99999）">
+                           <span class="money-prefix">$</span>
+                           <input type="number" inputmode="numeric" min="0" max="99999" value="${escapeAttr(shippingVal)}" onchange="updateOrderField('${o.id}','shippingFee',this.value)" />
+                         </div>
+                       </div>`
+                    : (Number(o.shippingFee) > 0 ? `<div class="shipping-note">運費／關稅：$${fmtMoney(Number(o.shippingFee))}</div>` : "")
+                }
+              </div>
+
+              <div class="col">
+                <div class="field-label">付款狀態</div>
+                ${
+                  isEditing
+                    ? `<select onchange="updateOrderField('${o.id}','paid',this.value === 'true')">
+                         <option value="false" ${!o.paid ? "selected" : ""}>未付款</option>
+                         <option value="true" ${o.paid ? "selected" : ""}>付款完畢</option>
+                       </select>`
+                    : `<span class="pill ${o.paid ? "pay-paid" : "pay-unpaid"}">${o.paid ? "付款完畢" : "未付款"}</span>`
+                }
+              </div>
+
+              <div class="col">
+                <div class="field-label">每人應付金額</div>
+                <div class="sub-box">
+                  ${splitEntries.length ? splitEntries.map(([m, amt]) => `
+                    <div class="split-line">
+                      <span>${escapeHtml(m)}</span>
+                      <strong>$${fmtMoney(amt)}</strong>
+                    </div>
+                  `).join("") : `<div style="font-size:0.86rem;color:#94a3b8;">$0</div>`}
+                </div>
+              </div>
+
+              <div class="col">
+                <div class="field-label">分帳狀態</div>
+                ${
+                  isEditing
+                    ? `<select onchange="updateOrderField('${o.id}','splitStatus',this.value)">
+                         ${["未分帳", "已分帳", "不須分帳"].map(s => `<option ${o.splitStatus === s ? "selected" : ""}>${s}</option>`).join("")}
+                       </select>`
+                    : `<span class="pill ${splitClass}">${escapeHtml(o.splitStatus)}</span>`
+                }
+              </div>
+
+              <div class="col">
+                <div class="field-label">到貨狀態</div>
+                ${
+                  isEditing
+                    ? `<select onchange="updateOrderField('${o.id}','shipStatus',this.value)">
+                         ${["未到", "已領取"].map(s => `<option ${o.shipStatus === s ? "selected" : ""}>${s}</option>`).join("")}
+                       </select>`
+                    : `<span class="pill ${o.shipStatus === "已領取" ? "ship-done" : "ship-pending"}">${escapeHtml(o.shipStatus)}</span>`
+                }
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderAll() {
+      renderMembers();
+      renderOrders();
+    }
+
+    Object.assign(window, {
+      addOrder,
+      toggleMemberPanel,
+      addMember,
+      removeMember,
+      toggleEdit,
+      deleteOrder,
+      updateOrderField,
+      addItemRow,
+      removeItemRow,
+      updateItemRow,
+      setFilter,
+      exportJSON,
+      triggerImportJSON,
+      importJSON
+    });
+
+    async function initFirestoreSync() {
+      if (!syncEnabled) {
+        setSyncStatus("", "");
+        return;
+      }
+      try {
+        setSyncStatus("busy", "同步中");
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        roomDocRef = doc(db, "rooms", roomKey, "state", "main");
+
+        const snap = await getDoc(roomDocRef);
+        if (!snap.exists()) {
+          state.updatedAt = Date.now();
+          await pushToCloud({
+            updatedAt: state.updatedAt,
+            members: state.members,
+            orders: state.orders
+          });
+        }
+
+        onSnapshot(
+          roomDocRef,
+          (docSnap) => {
+            if (!docSnap.exists()) return;
+            const remote = normalizeState(docSnap.data());
+            if (!remote) return;
+            if (remote.updatedAt <= state.updatedAt) {
+              setSyncStatus("ok", "雲端已同步");
+              return;
+            }
+            isApplyingRemote = true;
+            state = remote;
+            renderAll();
+            isApplyingRemote = false;
+            setSyncStatus("ok", "雲端已同步");
+          },
+          (err) => {
+            console.error("Firestore 監聽失敗：", err);
+            setSyncStatus("warn", "同步中斷");
+          }
+        );
+      } catch (err) {
+        console.error("Firebase 初始化失敗：", err);
+        setSyncStatus("warn", "同步失敗");
+      }
+    }
+
+    renderAll();
+    initFirestoreSync();
+  </script>
+</body>
+</html>
