@@ -199,6 +199,18 @@
       align-items: center;
     }
 
+    .theme-badge {
+      background: linear-gradient(135deg, #fef3c7, #fde68a);
+      color: #78350f;
+      border: 1px solid #f59e0b;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.94rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      box-shadow: 0 1px 4px rgba(245, 158, 11, 0.18);
+    }
+
     .cat-badge {
       background: #dbeafe;
       color: #1e40af;
@@ -210,7 +222,7 @@
 
     .channel-text {
       color: var(--muted);
-      font-size: 0.86rem;
+      font-size: 0.84rem;
     }
 
     .grid-body {
@@ -288,18 +300,9 @@
         border-radius: 10px;
       }
 
-      .item-row > .item-name-input {
-        grid-area: name;
-      }
-
-      .item-row > .money-wrap {
-        grid-area: price;
-      }
-
-      .item-row > select {
-        grid-area: buyer;
-      }
-
+      .item-row > .item-name-input { grid-area: name; }
+      .item-row > .money-wrap { grid-area: price; }
+      .item-row > select { grid-area: buyer; }
       .item-row > button {
         grid-area: del;
         align-self: center;
@@ -377,9 +380,7 @@
       border-bottom: 1px dashed #e2e8f0;
     }
 
-    .split-line:last-child {
-      border-bottom: none;
-    }
+    .split-line:last-child { border-bottom: none; }
 
     .shipping-note {
       margin-top: 8px;
@@ -404,7 +405,7 @@
       <div>
         <h1>週邊/演唱會門票購買紀錄</h1>
         <div style="font-size:0.84rem;opacity:0.9;margin-top:2px;">
-          預設檢視防誤觸｜點「編輯」才可修改｜支援擴充成員與自動分攤
+          預設檢視防誤觸｜點「編輯」才可修改｜按「完成」後依購買日期新到舊排序
         </div>
       </div>
       <div class="header-actions">
@@ -495,6 +496,40 @@
       };
     }
 
+    function parseDateValue(dateStr) {
+      if (!dateStr || typeof dateStr !== "string") return Number.NEGATIVE_INFINITY;
+      const normalized = dateStr.trim().replaceAll("/", "-");
+      const match = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(normalized);
+      if (match) {
+        const y = Number(match[1]);
+        const m = Number(match[2]);
+        const d = Number(match[3]);
+        const ts = Date.UTC(y, m - 1, d);
+        return Number.isNaN(ts) ? Number.NEGATIVE_INFINITY : ts;
+      }
+      const ts = Date.parse(normalized);
+      return Number.isNaN(ts) ? Number.NEGATIVE_INFINITY : ts;
+    }
+
+    function sortOrdersByDateDesc(orders) {
+      return orders
+        .map((order, idx) => ({
+          order: {
+            ...order,
+            theme: typeof order.theme === "string" ? order.theme : "",
+            channel: typeof order.channel === "string" ? order.channel : ""
+          },
+          idx
+        }))
+        .sort((a, b) => {
+          const tsA = parseDateValue(a.order.date);
+          const tsB = parseDateValue(b.order.date);
+          if (tsB !== tsA) return tsB - tsA;
+          return a.idx - b.idx;
+        })
+        .map(entry => entry.order);
+    }
+
     function normalizeState(rawData) {
       if (!rawData || !Array.isArray(rawData.members) || !Array.isArray(rawData.orders)) {
         return null;
@@ -503,7 +538,7 @@
       return {
         updatedAt: Number(rawData.updatedAt) || 0,
         members: members.length ? members : ["我", "家人"],
-        orders: rawData.orders
+        orders: sortOrdersByDateDesc(rawData.orders)
       };
     }
 
@@ -603,6 +638,7 @@
       const newOrder = {
         id: crypto.randomUUID(),
         date: today,
+        theme: "",
         category: "週邊",
         channel: "",
         shippingFee: null,
@@ -611,7 +647,8 @@
         splitStatus: "未分帳",
         shipStatus: "未到"
       };
-      state.orders.unshift(newOrder);
+      // 新增時先放最上方，方便填寫；按「完成」後再依日期排序
+      state.orders = [newOrder, ...state.orders];
       editingIds.add(newOrder.id);
       saveState();
       renderAll();
@@ -620,6 +657,8 @@
     function toggleEdit(id) {
       if (editingIds.has(id)) {
         editingIds.delete(id);
+        state.orders = sortOrdersByDateDesc(state.orders);
+        saveState();
       } else {
         editingIds.add(id);
       }
@@ -638,6 +677,7 @@
       const order = state.orders.find(o => o.id === id);
       if (!order) return;
       order[key] = key === "shippingFee" ? clampAmount(value) : value;
+      // 編輯中不立即排序，避免卡片跳走
       saveState();
       renderOrders();
     }
@@ -753,11 +793,17 @@
           o.splitStatus === "已分帳" ? "split-done" :
           o.splitStatus === "不須分帳" ? "split-none" : "split-pending";
         const shippingVal = (o.shippingFee === null || o.shippingFee === undefined) ? "" : o.shippingFee;
+        const themeText = (o.theme || "").trim();
 
         return `
           <div class="order-card ${isEditing ? "editing" : ""}">
             <div class="card-top">
               <div class="meta-left">
+                ${
+                  isEditing
+                    ? `<input style="max-width:230px;font-weight:700;" placeholder="主題（選填）" value="${escapeAttr(o.theme || "")}" onchange="updateOrderField('${o.id}','theme',this.value)" />`
+                    : (themeText ? `<span class="theme-badge">${escapeHtml(themeText)}</span>` : "")
+                }
                 <span class="cat-badge">${escapeHtml(o.category)}</span>
                 ${
                   isEditing
